@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kompte — Soutenance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* ═══════════════════════════════════════════
+     TOKENS
+     ═══════════════════════════════════════════ */
+  :root {
+    --bg: #000;
+    --fg: #fff;
+    --muted: #6b7280;
+    --line: rgba(255, 255, 255, 0.10);
+    --line-soft: rgba(255, 255, 255, 0.05);
+
+    --accent: #b8ff3c;
+    --accent-soft: rgba(184, 255, 60, 0.40);
+
+    /* type scale — tailles FIXES (avec clamp pour responsive) */
+    --t-display: clamp(56px,  9vw, 128px);   /* hero: 1 mot ou chiffre */
+    --t-title:   clamp(36px,  4.8vw, 72px);  /* titre de slide */
+    --t-body:    clamp(20px,  2.2vw, 34px);  /* texte courant */
+    --t-small:   clamp(15px,  1.5vw, 22px);  /* sous-texte, annotations schéma */
+    --t-caption: clamp(10px,  0.85vw, 14px); /* labels uppercase */
+
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Inter", "Space Grotesk", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ═══════════════════════════════════════════
+     DECK / SLIDE
+     ═══════════════════════════════════════════ */
+  .deck { position: relative; width: 100vw; height: 100vh; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8vh 8vw;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 520ms;
+  }
+  .slide.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 0s;
+  }
+
+  .slide::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 55% 45% at 50% 50%, var(--accent-soft) 0%, transparent 60%);
+    opacity: 0.30;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .content {
+    position: relative;
+    z-index: 1;
+    max-width: 1240px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(20px, 3vh, 48px);
+  }
+
+  /* ═══════════════════════════════════════════
+     TYPOGRAPHIE (type scale formelle)
+     ═══════════════════════════════════════════ */
+  .t-display {
+    font-weight: 900;
+    font-size: var(--t-display);
+    line-height: 0.88;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  .t-title {
+    font-weight: 900;
+    font-size: var(--t-title);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    max-width: 22ch;
+    text-wrap: balance;
+  }
+
+  .t-body {
+    font-weight: 500;
+    font-size: var(--t-body);
+    line-height: 1.35;
+    letter-spacing: -0.005em;
+    max-width: 32ch;
+    color: #d4d4d4;
+    text-wrap: balance;
+  }
+
+  .t-small {
+    font-weight: 500;
+    font-size: var(--t-small);
+    line-height: 1.4;
+    color: var(--muted);
+    max-width: 44ch;
+  }
+
+  .t-caption {
+    font-weight: 500;
+    font-size: var(--t-caption);
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .accent {
+    color: var(--accent);
+    text-shadow: 0 0 30px var(--accent-soft), 0 0 70px var(--accent-soft);
+  }
+  .t-display.accent,
+  .t-title.accent {
+    text-shadow: 0 0 50px var(--accent-soft), 0 0 120px var(--accent-soft);
+  }
+  .strike { text-decoration: line-through; text-decoration-thickness: 3px; color: var(--muted); }
+
+  /* ═══════════════════════════════════════════
+     SCHÉMAS — blocs réutilisables
+     ═══════════════════════════════════════════ */
+
+  /* carte générique (brique d'un schéma) */
+  .card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.015);
+    padding: clamp(18px, 2.2vw, 34px);
+    text-align: left;
+  }
+  .card.center { text-align: center; }
+  .card.glow  { box-shadow: 0 0 50px var(--accent-soft); border-color: var(--accent); }
+  .card.dim   { opacity: 0.45; }
+
+  /* — schéma : comparaison prix */
+  .price-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(14px, 2vw, 32px);
+    width: 100%;
+  }
+  .price-card { padding: clamp(24px, 3vw, 44px); text-align: center; }
+  .price-name {
+    font-size: var(--t-small);
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: clamp(16px, 2vh, 28px);
+  }
+  .price-amount {
+    font-size: clamp(48px, 6.5vw, 104px);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+  }
+  .price-unit {
+    font-size: var(--t-caption);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 12px;
+  }
+
+  /* — schéma : flux de données (2 colonnes comparatives) */
+  .flow-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(20px, 3vw, 48px);
+    width: 100%;
+  }
+  .flow-card {
+    padding: clamp(22px, 2.6vw, 38px);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .flow-card.bad  { border-color: rgba(255, 45, 135, 0.45); }
+  .flow-card.good { border-color: var(--accent); box-shadow: 0 0 50px var(--accent-soft); }
+  .flow-card-title {
+    font-size: var(--t-small);
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .flow-card.bad .flow-card-title  { color: #ff2d87; }
+  .flow-card.good .flow-card-title { color: var(--accent); }
+
+  /* diagramme flèches verticales */
+  .vflow { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .vflow .node {
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font-size: var(--t-small);
+    font-weight: 600;
+    background: rgba(255,255,255,0.02);
+  }
+  .vflow .arrow {
+    text-align: center;
+    font-size: var(--t-small);
+    color: var(--muted);
+    line-height: 1;
+  }
+  .vflow .node.danger  { border-color: rgba(255, 45, 135, 0.55); color: #ff7ab0; }
+  .vflow .node.safe    { border-color: var(--accent); color: var(--accent); }
+  .vflow .node.you     { background: rgba(255,255,255,0.05); }
+
+  /* — schéma : 3 profils */
+  .profiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 2vw, 30px); width: 100%; }
+  .profile { padding: clamp(22px, 2.6vw, 36px); text-align: left; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(255,255,255,0.015); }
+  .profile .dot {
+    width: 12px; height: 12px; border-radius: 999px;
+    background: var(--col);
+    box-shadow: 0 0 18px var(--col), 0 0 36px var(--col);
+    margin-bottom: 18px;
+  }
+  .profile-name {
+    font-size: clamp(18px, 2vw, 30px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+    color: #fff;
+  }
+  .profile-moto {
+    font-size: var(--t-small);
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .profile-moto b { color: #fff; font-weight: 700; }
+
+  /* — schéma : formule (le chiffre du jour) */
+  .formula {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: clamp(10px, 1.4vw, 20px);
+    font-weight: 800;
+    font-size: clamp(20px, 2.6vw, 38px);
+  }
+  .formula .term {
+    padding: clamp(14px, 1.5vw, 20px) clamp(18px, 1.8vw, 26px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.02);
+  }
+  .formula .term.pos { border-color: rgba(184, 255, 60, 0.3); }
+  .formula .term.neg { border-color: rgba(255, 45, 135, 0.3); }
+  .formula .op { color: var(--muted); font-weight: 500; }
+  .formula .eq { color: var(--muted); margin: 0 8px; }
+  .formula .result {
+    padding: clamp(16px, 1.8vw, 24px) clamp(24px, 2.4vw, 36px);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: rgba(184, 255, 60, 0.08);
+    color: var(--accent);
+    text-shadow: 0 0 30px var(--accent-soft);
+  }
+
+  /* — schéma : stack flow (5 briques) */
+  .stack-flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(6px, 1vw, 14px);
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .stack-chip {
+    font-weight: 700;
+    font-size: var(--t-small);
+    padding: clamp(14px, 1.4vw, 20px) clamp(16px, 1.8vw, 26px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.02);
+    letter-spacing: -0.005em;
+  }
+  .stack-chip.highlight { border-color: var(--accent); box-shadow: 0 0 40px var(--accent-soft); color: var(--accent); }
+  .stack-flow .arrow { color: var(--muted); font-size: var(--t-small); }
+
+  /* — schéma : architecture (client · serveur · base · APIs externes) */
+  .arch-stack { display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2vh, 26px); width: 100%; }
+  .arch-row   { display: flex; align-items: center; justify-content: center; gap: clamp(10px, 1.4vw, 22px); flex-wrap: wrap; }
+  .arch-node  {
+    padding: clamp(14px, 1.6vw, 22px) clamp(18px, 2vw, 30px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.02);
+    font-weight: 700;
+    font-size: var(--t-small);
+    text-align: center;
+    min-width: 140px;
+  }
+  .arch-node.primary { border-color: var(--accent); box-shadow: 0 0 40px var(--accent-soft); color: var(--accent); }
+  .arch-node small   { display: block; font-size: 0.72em; font-weight: 500; color: var(--muted); margin-top: 4px; letter-spacing: 0; }
+  .arch-arrow        { color: var(--muted); font-size: var(--t-small); }
+  .arch-branches     { display: flex; justify-content: center; gap: clamp(120px, 18vw, 240px); color: var(--muted); font-size: var(--t-small); }
+
+  /* — schéma : grille 2x2 (sécurité, features) */
+  .grid-2x2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(14px, 1.8vw, 26px); width: 100%; }
+  .grid-3x2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 1.8vw, 26px); width: 100%; }
+
+  .feature {
+    padding: clamp(18px, 2.2vw, 30px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255,255,255,0.015);
+    text-align: left;
+  }
+  .feature .feat-label {
+    font-size: var(--t-caption);
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .feature .feat-name {
+    font-size: clamp(18px, 2vw, 30px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+    color: #fff;
+  }
+  .feature .feat-desc {
+    font-size: var(--t-small);
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* — schéma : comparaison côte à côte (vs) */
+  .versus {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: clamp(16px, 2vw, 32px);
+    width: 100%;
+    align-items: center;
+  }
+  .versus .vs {
+    font-size: var(--t-caption);
+    color: var(--muted);
+    letter-spacing: 0.3em;
+  }
+
+  /* DEMO — slide immobile pour 5 min */
+  .demo-word {
+    font-weight: 900;
+    font-size: clamp(120px, 22vw, 340px);
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: var(--accent);
+    text-shadow: 0 0 60px var(--accent-soft), 0 0 160px var(--accent-soft), 0 0 260px var(--accent-soft);
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(12px);
+  }
+  .slide.active .demo-word {
+    animation:
+      demoIn 1100ms cubic-bezier(0.22, 1, 0.36, 1) forwards,
+      pulse 3.5s ease-in-out 1100ms infinite;
+  }
+  @keyframes demoIn {
+    to { opacity: 1; transform: scale(1); filter: blur(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { filter: brightness(1); }
+    50%      { filter: brightness(1.18); }
+  }
+
+  /* ═══════════════════════════════════════════
+     ANIMATIONS · entrée douce par élément
+     ═══════════════════════════════════════════ */
+  @keyframes letterIn {
+    from { opacity: 0; transform: translateY(18px); filter: blur(8px); }
+    to   { opacity: 1; transform: translateY(0);    filter: blur(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes softIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* lettres / mots — cachés au repos */
+  .letter, .word {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(8px);
+    will-change: transform, opacity, filter;
+  }
+  .slide.active .letter,
+  .slide.active .word {
+    animation: letterIn 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 24ms + 160ms);
+  }
+  /* les mots ont un peu plus d'espace entre eux */
+  .slide.active .word {
+    animation-delay: calc(var(--i, 0) * 65ms + 180ms);
+  }
+
+  /* caption — apparaît en premier, doucement */
+  .slide .t-caption { opacity: 0; transform: translateY(6px); }
+  .slide.active .t-caption {
+    animation: softIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: 80ms;
+  }
+
+  /* body / small — apparaissent après les lettres */
+  .slide .t-body,
+  .slide .t-small { opacity: 0; transform: translateY(10px); }
+  .slide.active .t-body,
+  .slide.active .t-small {
+    animation: fadeUp 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: 680ms;
+  }
+
+  /* éléments de schéma — stagger contrôlé par --i en JS */
+  .slide .feature,
+  .slide .profile,
+  .slide .card.price-card,
+  .slide .flow-card,
+  .slide .arch-node,
+  .slide .arch-branches,
+  .slide .stack-chip,
+  .slide .formula > *,
+  .slide .card.center,
+  .slide .versus .vs {
+    opacity: 0;
+    transform: translateY(18px);
+    will-change: transform, opacity;
+  }
+  .slide.active .feature,
+  .slide.active .profile,
+  .slide.active .card.price-card,
+  .slide.active .flow-card,
+  .slide.active .arch-node,
+  .slide.active .arch-branches,
+  .slide.active .stack-chip,
+  .slide.active .formula > *,
+  .slide.active .card.center,
+  .slide.active .versus .vs {
+    animation: fadeUp 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 85ms + 280ms);
+  }
+
+  /* flèches de stack : plus rapides */
+  .slide .stack-flow .arrow,
+  .slide .vflow .arrow {
+    opacity: 0;
+  }
+  .slide.active .stack-flow .arrow,
+  .slide.active .vflow .arrow {
+    animation: softIn 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 85ms + 320ms);
+  }
+
+  /* accessibilité — on coupe tout si reduce motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      transition-duration: 0.01ms !important;
+    }
+    .letter, .word, .feature, .profile, .card, .flow-card, .arch-node, .stack-chip, .formula > *, .t-body, .t-small, .t-caption, .demo-word {
+      opacity: 1; transform: none; filter: none;
+    }
+  }
+
+  /* ═══════════════════════════════════════════
+     HUD
+     ═══════════════════════════════════════════ */
+  .hud  { position: fixed; bottom: 18px; right: 22px; font-size: 12px; letter-spacing: 0.15em; color: #333; z-index: 50; font-weight: 500; }
+  .help { position: fixed; bottom: 18px; left: 22px;  font-size: 11px; letter-spacing: 0.1em;  color: #2a2a2a; z-index: 50; }
+  .chapter {
+    position: fixed; top: 18px; left: 22px;
+    font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase;
+    color: #3a3a3a; z-index: 50; font-weight: 500;
+  }
+
+  .notes {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: #0a0a0a;
+    border-top: 1px solid #1a1a1a;
+    padding: 14px 24px 18px;
+    font-size: 14px;
+    color: #a8a8a8;
+    max-height: 28vh;
+    overflow: auto;
+    display: none;
+    z-index: 40;
+  }
+  .notes.visible { display: block; }
+  .notes strong  { color: #fff; font-weight: 700; }
+
+  /* ═══════════════════════════════════════════
+     PALETTES D'ACCENT
+     ═══════════════════════════════════════════ */
+  .slide.accent-green  { --accent: #b8ff3c; --accent-soft: rgba(184, 255, 60, 0.42); }
+  .slide.accent-yellow { --accent: #ffd93c; --accent-soft: rgba(255, 217, 60, 0.42); }
+  .slide.accent-violet { --accent: #8b5cf6; --accent-soft: rgba(139, 92, 246, 0.48); }
+  .slide.accent-blue   { --accent: #3b82f6; --accent-soft: rgba(59, 130, 246, 0.48); }
+  .slide.accent-pink   { --accent: #ff2d87; --accent-soft: rgba(255, 45, 135, 0.48); }
+  .slide.accent-white  { --accent: #ffffff; --accent-soft: rgba(255, 255, 255, 0.22); }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ═══════ 01 · TITRE ═══════ -->
+  <section class="slide accent-green" data-chapter="Intro" data-notes="<strong>Ouverture — 15 s.</strong> Silence 1 s puis : 'Bonsoir. Nous avons passé 35 heures à répondre à une question simple.'">
+    <div class="content">
+      <div class="t-caption">Projet de spécialité · Dev B2 · MyDigitalSchool · 2026</div>
+      <h1 class="t-display accent">KOMPT</h1>
+      <div class="t-body">Là où va ton argent.</div>
+    </div>
+  </section>
+
+  <!-- ═══════ 02 · LE PROBLÈME (prix) ═══════ -->
+  <section class="slide accent-pink" data-chapter="Le problème" data-notes="'Aujourd'hui, pour voir où va son argent, voici ce qu'il faut payer.'">
+    <div class="content">
+      <div class="t-caption">Aujourd'hui · pour voir son argent</div>
+      <div class="price-grid">
+        <div class="card price-card">
+          <div class="price-name">Bankin' Premium</div>
+          <div class="price-amount">8 €</div>
+          <div class="price-unit">par mois</div>
+        </div>
+        <div class="card price-card">
+          <div class="price-name">Linxo Pro</div>
+          <div class="price-amount">6 €</div>
+          <div class="price-unit">par mois</div>
+        </div>
+        <div class="card price-card">
+          <div class="price-name">Budget Insight</div>
+          <div class="price-amount">5 €</div>
+          <div class="price-unit">par mois</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 03 · PUNCHLINE ═══════ -->
+  <section class="slide accent-pink" data-chapter="Le problème" data-notes="Lire mot pour mot. Pause.">
+    <div class="content">
+      <p class="t-title">Voir son propre argent<br>ne devrait pas être <span class="accent">un abonnement.</span></p>
+    </div>
+  </section>
+
+  <!-- ═══════ 04 · FLUX CHEZ BANKIN' ═══════ -->
+  <section class="slide accent-pink" data-chapter="Le problème" data-notes="'Et il y a un deuxième problème. Ces apps lisent tout — sur leurs serveurs.' Pointer le schéma.">
+    <div class="content">
+      <div class="t-caption">Et où vont tes données ?</div>
+      <div class="flow-card bad" style="max-width:440px;width:100%;">
+        <div class="flow-card-title">Chez Bankin' / Linxo</div>
+        <div class="vflow">
+          <div class="node you">Toi</div>
+          <div class="arrow">↓</div>
+          <div class="node danger">Leurs serveurs</div>
+          <div class="arrow">↓</div>
+          <div class="node danger">Tout est lisible : libellés, montants, IBAN</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 05 · NOTRE RÉPONSE — flux comparé ═══════ -->
+  <section class="slide accent-green" data-chapter="Notre réponse" data-notes="'Chez Kompt, on sépare. Ce qui est sensible reste chiffré chez nous. Seuls les libellés de transactions — sans montant, sans identifiant de compte — partent à l'IA pour catégorisation.'">
+    <div class="content">
+      <div class="t-caption">Chez Kompt · on sépare</div>
+      <div class="flow-compare">
+        <div class="flow-card bad">
+          <div class="flow-card-title">Bankin' / Linxo</div>
+          <div class="vflow">
+            <div class="node you">Toi</div>
+            <div class="arrow">↓</div>
+            <div class="node danger">Leurs serveurs</div>
+            <div class="arrow">↓</div>
+            <div class="node danger">Tout lisible</div>
+          </div>
+        </div>
+        <div class="flow-card good">
+          <div class="flow-card-title">Kompt</div>
+          <div class="vflow">
+            <div class="node you">Toi</div>
+            <div class="arrow">↓</div>
+            <div class="node safe">IBAN, montants<br>chiffrés AES-256</div>
+            <div class="arrow">↓</div>
+            <div class="node safe">Libellés seuls<br>→ Groq (anonymes)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 06 · VERSUS PRIX ═══════ -->
+  <section class="slide accent-green" data-chapter="Notre réponse" data-notes="'Et gratuit.'">
+    <div class="content">
+      <div class="versus">
+        <div class="card center">
+          <div class="price-name">Bankin' / Linxo</div>
+          <div class="price-amount strike">6–8 €</div>
+          <div class="price-unit">par mois</div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="card center glow">
+          <div class="price-name">Kompt</div>
+          <div class="price-amount accent">0 €</div>
+          <div class="price-unit">pour toujours</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 07 · 3 PROFILS ═══════ -->
+  <section class="slide accent-white" data-chapter="À qui on parle" data-notes="'On n'ouvre pas son app bancaire pour les mêmes raisons. Trois profils identifiés lors de la conception.'">
+    <div class="content">
+      <div class="t-caption">À qui on parle</div>
+      <div class="profiles">
+        <div class="profile" style="--col:#ff2d87">
+          <div class="dot"></div>
+          <div class="profile-name">LE VIGILANT</div>
+          <div class="profile-moto">Ouvre par <b>anxiété</b>.<br>Veut le contrôle.</div>
+        </div>
+        <div class="profile" style="--col:#b8ff3c">
+          <div class="dot"></div>
+          <div class="profile-name">L'AMBITIEUX</div>
+          <div class="profile-moto">Ouvre par <b>envie</b>.<br>Veut grandir.</div>
+        </div>
+        <div class="profile" style="--col:#3b82f6">
+          <div class="dot"></div>
+          <div class="profile-name">LE DÉPASSÉ</div>
+          <div class="profile-moto">Ouvre par <b>obligation</b>.<br>Veut être guidé.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 08 · FEATURE SIGNATURE · la question ═══════ -->
+  <section class="slide accent-yellow" data-chapter="Feature signature" data-notes="'Toute l'app se ramène à une question.'">
+    <div class="content">
+      <div class="t-caption">La feature signature</div>
+      <p class="t-display accent">Combien je peux<br>dépenser aujourd'hui ?</p>
+    </div>
+  </section>
+
+  <!-- ═══════ 09 · FORMULE ═══════ -->
+  <section class="slide accent-yellow" data-chapter="Feature signature" data-notes="'La formule en deux étapes. Étape 1 : ce qui reste vraiment — le solde réel du compte, moins l''épargne qu''on veut mettre de côté, moins les charges qui vont encore tomber d''ici la fin du mois. Étape 2 : on divise par les jours restants. Plancher à zéro si le résultat est négatif.'">
+    <div class="content">
+      <div class="t-caption">Le chiffre du jour · la formule</div>
+      <div class="formula">
+        <span class="term pos">solde réel</span>
+        <span class="op">−</span>
+        <span class="term neg">épargne objectif</span>
+        <span class="op">−</span>
+        <span class="term neg">charges à venir</span>
+        <span class="eq">=</span>
+        <span class="term pos">disponible</span>
+      </div>
+      <div class="formula">
+        <span class="term pos">disponible</span>
+        <span class="op">÷</span>
+        <span class="term">jours restants</span>
+        <span class="eq">=</span>
+        <span class="result">47 €</span>
+      </div>
+      <div class="t-small">Plancher à 0 si négatif</div>
+    </div>
+  </section>
+
+  <!-- ═══════ 10 · LES 5 FEATURES DU MVP ═══════ -->
+  <section class="slide accent-violet" data-chapter="Le MVP" data-notes="'Autour de cette question, cinq briques livrées. Je les parcours en une phrase chacune.'">
+    <div class="content">
+      <div class="t-caption">Le MVP · cinq briques livrées</div>
+      <div class="grid-3x2">
+        <div class="feature"><div class="feat-label">01</div><div class="feat-name">Agrégation bancaire</div></div>
+        <div class="feature"><div class="feat-label">02</div><div class="feat-name">Catégorisation IA</div></div>
+        <div class="feature"><div class="feat-label">03</div><div class="feat-name">Budgets</div></div>
+        <div class="feature"><div class="feat-label">04</div><div class="feat-name">Abonnements détectés</div></div>
+        <div class="feature"><div class="feat-label">05</div><div class="feat-name">Mur des charges</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 11 · DEMO ═══════ -->
+  <section class="slide accent-green" data-chapter="Démo" data-notes="<strong>5 minutes de démo live.</strong><br>Scénario 1 (user) : signup → liaison Enable Banking (OAuth PSD2 réel) → dashboard avec chiffre du jour + mur des charges → une transaction mal catégorisée + correction manuelle mémorisée.<br>Scénario 2 : budget Restaurants → barre de progression → alerte.<br>Scénario 3 : /subscriptions → abonnement détecté.<br>Auth : OAuth Google + reset password.<br><strong>NE PAS REGARDER LA SLIDE PENDANT LA DÉMO.</strong>">
+    <div class="content">
+      <h1 class="demo-word">DEMO</h1>
+    </div>
+  </section>
+
+  <!-- ═══════ 12 · STACK (flux) ═══════ -->
+  <section class="slide accent-blue" data-chapter="Sous le capot" data-notes="'Retour slides. La stack.' Justifier brièvement : Next.js 16 pour Server Actions et RSC, Supabase pour Auth+Postgres+RLS, Drizzle pour la transparence, Zod en validation systématique, Enable Banking agréé PSD2, Groq pour la latence et le coût.">
+    <div class="content">
+      <div class="t-caption">Sous le capot · la stack réelle</div>
+      <div class="stack-flow">
+        <div class="stack-chip">Next.js 16</div>
+        <div class="arrow">→</div>
+        <div class="stack-chip">Supabase</div>
+        <div class="arrow">→</div>
+        <div class="stack-chip">Drizzle</div>
+        <div class="arrow">→</div>
+        <div class="stack-chip">Zod</div>
+        <div class="arrow">→</div>
+        <div class="stack-chip">Enable Banking</div>
+        <div class="arrow">→</div>
+        <div class="stack-chip highlight">Groq</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 13 · ARCHITECTURE ═══════ -->
+  <section class="slide accent-blue" data-chapter="Architecture" data-notes="'Le navigateur parle aux Server Actions Next.js sur Vercel. Les Server Actions parlent à Supabase Postgres avec RLS pour les données internes, à Enable Banking pour l'OAuth PSD2, et à Groq pour la catégorisation. Pas d'API REST à maintenir : tout passe par les Server Actions typées.'">
+    <div class="content">
+      <div class="t-caption">Architecture · bout en bout</div>
+      <div class="arch-stack">
+        <div class="arch-row">
+          <div class="arch-node">Navigateur<small>React 19 · RSC</small></div>
+          <div class="arch-arrow">↔</div>
+          <div class="arch-node primary">Next.js 16<small>Server Actions · Vercel</small></div>
+          <div class="arch-arrow">↔</div>
+          <div class="arch-node">Supabase<small>Postgres · RLS</small></div>
+        </div>
+        <div class="arch-branches"><span>↓</span><span>↓</span></div>
+        <div class="arch-row">
+          <div class="arch-node">Enable Banking<small>OAuth PSD2</small></div>
+          <div class="arch-node">Groq<small>IA catégorisation</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 14 · SÉCURITÉ — 4 couches ═══════ -->
+  <section class="slide accent-pink" data-chapter="Sécurité" data-notes="'Défense en profondeur : quatre couches indépendantes. Il faut que les quatre sautent pour qu'un attaquant voie quelque chose.'">
+    <div class="content">
+      <div class="t-caption">Sécurité · défense en profondeur</div>
+      <div class="grid-2x2">
+        <div class="feature"><div class="feat-label">01 · Bord</div><div class="feat-name">Headers HTTP</div></div>
+        <div class="feature"><div class="feat-label">02 · Entrée</div><div class="feat-name">Validation Zod</div></div>
+        <div class="feature"><div class="feat-label">03 · Base</div><div class="feat-name">Row Level Security</div></div>
+        <div class="feature"><div class="feat-label">04 · Stockage</div><div class="feat-name">AES-256-GCM (IBAN/BIC)</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 14 · PAS DE BACK-OFFICE (choix RGPD) ═══════ -->
+  <section class="slide accent-violet" data-chapter="Choix assumé" data-notes="<strong>Slide importante.</strong> 'L'école demande un back-office admin. On a fait le choix de ne pas en livrer — et c'est volontaire. Principe de minimisation RGPD : aucun tiers, même administrateur, ne doit pouvoir lire les transactions d'un utilisateur nommé. Un back-office serait une surface d'attaque injustifiée sur les données les plus sensibles du projet. Les fonctions admin utiles (monitoring, stats anonymisées) sont identifiées post-MVP, sur données répliquées et anonymisées.' Défendre clairement.">
+    <div class="content">
+      <div class="t-caption">Un choix assumé</div>
+      <p class="t-title">Pas de back-office admin.<br><span class="accent">Par choix RGPD.</span></p>
+    </div>
+  </section>
+
+  <!-- ═══════ 15 · LE PIVOT TECHNIQUE — Qwen → Groq ═══════ -->
+  <section class="slide accent-white" data-chapter="Pivot technique" data-notes="'Notre cahier des charges initial prévoyait Qwen 4B chargé en WebLLM sur WebGPU — l'IA tournait dans le navigateur. Beau sur le papier. En pratique : 2,5 Go à télécharger, support WebGPU inégal, inférence lente sur machines modestes. On a prototypé, mesuré, et tué l'idée. Pivot vers Groq. La leçon : savoir tuer une idée ambitieuse quand elle ne tient pas la promesse, c'est un signe de maturité.'">
+    <div class="content">
+      <div class="t-caption">Le pivot technique · section 9.2 du dossier</div>
+      <div class="versus">
+        <div class="card center">
+          <div class="price-name">CDC initial</div>
+          <div class="price-amount strike" style="font-size: clamp(32px, 4vw, 52px);">Qwen 4B · WebLLM</div>
+          <div class="price-unit">2,5 Go client · WebGPU</div>
+        </div>
+        <div class="vs">→</div>
+        <div class="card center glow">
+          <div class="price-name">MVP livré</div>
+          <div class="price-amount accent" style="font-size: clamp(32px, 4vw, 52px);">Groq</div>
+          <div class="price-unit">latence &lt; 1 s · libellés seuls</div>
+        </div>
+      </div>
+      <div class="t-body">Savoir <span class="accent">tuer une idée</span>.</div>
+    </div>
+  </section>
+
+  <!-- ═══════ 16 · BINÔME ═══════ -->
+  <section class="slide accent-white" data-chapter="Binôme" data-notes="'Binôme découpé par forces. Valentin : tronc commun et backend complet. Edwyn : frontend complet. Deux rails parallèles, points d'intégration définis par types TypeScript.'">
+    <div class="content">
+      <div class="t-caption">Binôme · répartition</div>
+      <div class="grid-2x2" style="grid-template-columns: 1fr 1fr;">
+        <div class="feature">
+          <div class="feat-label">Valentin AMORY</div>
+          <div class="feat-name">Tronc commun + Backend</div>
+        </div>
+        <div class="feature">
+          <div class="feat-label">Edwyn HOUILLER</div>
+          <div class="feat-name">Frontend complet</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 17 · MÉTHODE & PLANNING ═══════ -->
+  <section class="slide accent-white" data-chapter="Méthode" data-notes="'Méthode : feature par feature, jamais phase back puis phase front. Chaque feature livrée côté back était directement intégrable côté front. Ajustement majeur : le hardening sécurité était prévu étalé, il a été concentré sur la dernière séance après une revue qui a révélé plusieurs vulnérabilités. On a décalé le perfectionnement visuel au profit de la robustesse. C'était le bon arbitrage.'">
+    <div class="content">
+      <div class="t-caption">Méthode · 5 séances</div>
+      <div class="grid-2x2">
+        <div class="feature"><div class="feat-label">Séance 1–2</div><div class="feat-name">Cadrage + auth</div></div>
+        <div class="feature"><div class="feat-label">Séance 3</div><div class="feat-name">Enable Banking + sync</div></div>
+        <div class="feature"><div class="feat-label">Séance 4</div><div class="feat-name">IA + budgets + abonnements</div></div>
+        <div class="feature"><div class="feat-label">Séance 5</div><div class="feat-name">Hardening sécurité + prod</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 18 · CHIFFRES CLÉS ═══════ -->
+  <section class="slide accent-white" data-chapter="Chiffres clés" data-notes="'Quelques chiffres : 17 commits sur 2 jours intenses, 10 migrations SQL, 24 tests unitaires juste pour l'authentification, une suite de tests sécurité dédiée, et les 4 couches de défense déjà vues.'">
+    <div class="content">
+      <div class="t-caption">Chiffres clés</div>
+      <div class="grid-2x2">
+        <div class="feature"><div class="feat-label">Commits</div><div class="feat-name">17</div></div>
+        <div class="feature"><div class="feat-label">Migrations SQL</div><div class="feat-name">10</div></div>
+        <div class="feature"><div class="feat-label">Tests auth</div><div class="feat-name">24</div></div>
+        <div class="feature"><div class="feat-label">Couches sécurité</div><div class="feat-name">4</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 18 · DIFFICULTÉS ═══════ -->
+  <section class="slide accent-pink" data-chapter="Difficultés" data-notes="'Trois difficultés marquantes — honnêtes. 1) Le callback Enable Banking qui redirigeait vers localhost en prod : un code qui marche en local n'est pas un code qui marche. 2) À deux jours de la fin, une revue ciblée a trouvé une injection SQL potentielle, des collisions d'externalId et une propagation d'erreur cross-comptes. Refonte et hardening. 3) Une race condition sur la catégorisation IA : le `await` oublié.'">
+    <div class="content">
+      <div class="t-caption">Ce qui nous a bloqués</div>
+      <div class="grid-3x2" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="feature"><div class="feat-label">01</div><div class="feat-name">Callback prod → localhost</div></div>
+        <div class="feature"><div class="feat-label">02</div><div class="feat-name">Vulnérabilités fin de projet</div></div>
+        <div class="feature"><div class="feat-label">03</div><div class="feat-name">Race condition IA</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 20 · CE QU'ON A APPRIS ═══════ -->
+  <section class="slide accent-white" data-chapter="Ce qu'on a appris" data-notes="'Au-delà du code : l'arbitrage sous contrainte — tuer Qwen, décaler le visuel pour la sécu. La résilience face à une revue sécu qui tombe à deux jours de la fin. L'autonomie sur un périmètre large. Et l'honnêteté technique : assumer un pivot, assumer un choix RGPD, documenter ce qui marche et ce qui ne marche pas.'">
+    <div class="content">
+      <div class="t-caption">Ce qu'on a appris</div>
+      <div class="grid-2x2">
+        <div class="feature"><div class="feat-label">Arbitrage</div><div class="feat-name">Prioriser sous contrainte</div></div>
+        <div class="feature"><div class="feat-label">Résilience</div><div class="feat-name">Tenir un sprint final tendu</div></div>
+        <div class="feature"><div class="feat-label">Autonomie</div><div class="feat-name">Assumer un périmètre large</div></div>
+        <div class="feature"><div class="feat-label">Honnêteté</div><div class="feat-name">Assumer un pivot, un choix</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 21 · PERSPECTIVES POST-MVP ═══════ -->
+  <section class="slide accent-violet" data-chapter="Perspectives" data-notes="'Post-MVP : dashboards spécialisés par profil — le concept devient produit. 2FA via Supabase. Objectifs d'épargne avec progression visuelle. Et un fallback IA 100 % local pour ceux qui refusent Groq — c'est là qu'on remet Qwen sur la table, proprement cette fois.'">
+    <div class="content">
+      <div class="t-caption">Perspectives · post-MVP</div>
+      <div class="grid-2x2">
+        <div class="feature"><div class="feat-label">01</div><div class="feat-name">Dashboards par profil</div></div>
+        <div class="feature"><div class="feat-label">02</div><div class="feat-name">2FA (Supabase)</div></div>
+        <div class="feature"><div class="feat-label">03</div><div class="feat-name">Objectifs d'épargne</div></div>
+        <div class="feature"><div class="feat-label">04</div><div class="feat-name">Fallback IA 100 % local</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 22 · MERCI ═══════ -->
+  <section class="slide accent-green" data-chapter="Merci" data-notes="'Merci. Kompt est en ligne. On est prêts pour vos questions.' Ne pas dire 'voilà'.">
+    <div class="content">
+      <h1 class="t-display accent">MERCI</h1>
+      <div class="t-caption">kompt.vercel.app · github.com/Diduck/Kompt</div>
+    </div>
+  </section>
+
+</div>
+
+<div class="chapter" id="chapter"></div>
+<div class="hud"><span id="cur">1</span> / <span id="tot">1</span></div>
+<div class="help">← → espace · F plein écran · N notes</div>
+<div class="notes" id="notes"></div>
+
+<script>
+  const slides  = document.querySelectorAll('.slide');
+  const notes   = document.getElementById('notes');
+  const cur     = document.getElementById('cur');
+  const tot     = document.getElementById('tot');
+  const chapter = document.getElementById('chapter');
+  let i = 0;
+  let notesOn = false;
+
+  tot.textContent = slides.length;
+
+  /* ═══════════════════════════════════════════
+     Découpage du texte en lettres / mots
+     (préserve les <span class="accent"> et <br>)
+     ═══════════════════════════════════════════ */
+  function splitText(el, mode) {
+    if (el.dataset.split) return;
+    el.dataset.split = mode;
+    let idx = 0;
+    const walk = (node) => {
+      if (node.nodeType === 3) {
+        const text = node.textContent;
+        const frag = document.createDocumentFragment();
+        if (mode === 'letter') {
+          for (const ch of text) {
+            const span = document.createElement('span');
+            span.className = 'letter';
+            span.style.setProperty('--i', idx++);
+            span.textContent = ch === ' ' ? '\u00A0' : ch;
+            frag.appendChild(span);
+          }
+        } else {
+          const parts = text.split(/(\s+)/);
+          for (const p of parts) {
+            if (!p) continue;
+            if (/^\s+$/.test(p)) {
+              frag.appendChild(document.createTextNode(p));
+            } else {
+              const span = document.createElement('span');
+              span.className = 'word';
+              span.style.setProperty('--i', idx++);
+              span.textContent = p;
+              frag.appendChild(span);
+            }
+          }
+        }
+        node.parentNode.replaceChild(frag, node);
+      } else if (node.nodeType === 1 && node.tagName !== 'BR') {
+        Array.from(node.childNodes).forEach(walk);
+      }
+    };
+    Array.from(el.childNodes).forEach(walk);
+  }
+
+  /* Applique le split + prépare les index de stagger */
+  document.querySelectorAll('.t-display').forEach((el) => splitText(el, 'letter'));
+  document.querySelectorAll('.t-title').forEach((el)   => splitText(el, 'word'));
+
+  document.querySelectorAll('.slide').forEach((slide) => {
+    const stagger = slide.querySelectorAll(
+      '.feature, .profile, .card.price-card, .flow-card, .arch-node, .stack-chip, ' +
+      '.formula > *, .card.center, .versus .vs, .arch-branches, ' +
+      '.stack-flow .arrow, .vflow .arrow'
+    );
+    stagger.forEach((el, k) => el.style.setProperty('--i', k));
+  });
+
+  /* Re-déclenche les animations CSS en toggling la classe */
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => {
+      if (k === i) {
+        // force reflow pour redémarrer les animations même si la slide était déjà active
+        s.classList.remove('active');
+        void s.offsetWidth;
+        s.classList.add('active');
+      } else {
+        s.classList.remove('active');
+      }
+    });
+    cur.textContent = i + 1;
+    chapter.textContent = slides[i].dataset.chapter || '';
+    notes.innerHTML = slides[i].dataset.notes || '';
+  }
+
+  function toggleNotes() {
+    notesOn = !notesOn;
+    notes.classList.toggle('visible', notesOn);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { show(i + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp')                { show(i - 1); e.preventDefault(); }
+    else if (e.key === 'Home')                                            { show(0); }
+    else if (e.key === 'End')                                             { show(slides.length - 1); }
+    else if (e.key === 'f' || e.key === 'F')                              { toggleFullscreen(); }
+    else if (e.key === 'n' || e.key === 'N')                              { toggleNotes(); }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.notes')) return;
+    show(i + 1);
+  });
+
+  show(0);
+</script>
+</body>
+</html>
